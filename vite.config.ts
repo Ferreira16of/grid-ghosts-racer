@@ -6,10 +6,22 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// Inject the external Supabase URL + anon key into the client bundle.
+// Both values are PUBLIC (anon key is designed to ship to browsers, gated by RLS).
+// Service-role key stays server-only via process.env in server functions.
+const SB_URL = process.env.EXT_SB_URL?.startsWith("http")
+  ? process.env.EXT_SB_URL
+  : "https://dnrspalsqemdycqfenvs.supabase.co";
+const SB_ANON = process.env.EXT_SB_ANON_KEY ?? "";
+
 export default defineConfig({
   tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
     server: { entry: "server" },
+  },
+  vite: {
+    define: {
+      __EXT_SB_URL__: JSON.stringify(SB_URL),
+      __EXT_SB_ANON_KEY__: JSON.stringify(SB_ANON),
+    },
   },
 });
