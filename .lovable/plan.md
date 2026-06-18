@@ -1,132 +1,140 @@
-## Visão geral
+# F1 Fantasy Draft League — Plano de Build
 
-Fantasy game de F1 (temporada 2026) com seleção livre por GP, sistema de budget dinâmico, ligas públicas/privadas, amizades, piloto reserva, scoring complexo (corrida, quali, sprint, volta rápida, pole, DNF, ultrapassagens, batidas, pitstops da equipe) e painel admin completo. Tudo rodando em cima do **Supabase** (auth + DB + edge functions) com sincronização automática via **OpenF1 API**.
+Tudo rodando via **Supabase externo** (projeto `dnrspalsqemdycqfenvs`) que você criou. Chaves REST já configuradas. A senha do banco vai ser usada uma única vez: você cola o SQL de schema no SQL Editor do Supabase. Daí pra frente, tudo é API.
 
-> Nota sobre Supabase: na Lovable, o Supabase é integrado via "Lovable Cloud" — é literalmente o mesmo Supabase (mesmo dashboard, mesmas tabelas, mesmas edge functions, mesmo auth), só sem precisar criar conta externa. Vou ativá-lo. Você terá acesso total ao dashboard Supabase normalmente.
+## O que vai ser entregue
 
-## Identidade visual
+### 1. Login unificado (user + admin)
+- Email `thony.ferreira.az@gmail.com` + senha `AlgumaSenha12345`
+- Mesmo login funciona em `/dashboard` (jogador) **e em `/admin`** (admin)
+- Role `admin` atribuída via tabela `user_roles` (não no profile, sem privilege escalation)
+- Função `has_role()` SECURITY DEFINER pra checagens em RLS
 
-- Logo anexada usada como logo, favicon, OG image
-- Paleta: preto carbono (#0A0A0B), vermelho F1 (#E10600), prata cromada, acentos brancos
-- Tipografia: Titillium Web (oficial F1) + Inter para corpo
-- Tema escuro racing, com detalhes metálicos e linhas de pista
+### 2. Schema do banco (Postgres / Supabase)
+```text
+profiles              perfil + handle (@thony) + budget_current/initial ($100M)
+user_roles            (user_id, role: 'admin'|'user') — separada do profile
+friendships           pedidos e aceitação de amizade
+seasons               temporadas F1
+gps                   GPs (round, nome, circuito, datas)
+sessions              sessões de cada GP (FP1/2/3, Quali, Sprint, Race)
+teams                 escuderias
+drivers              pilotos + preço atual + team_id
+race_results          resultado por sessão (posição, pontos calculados, DNF, voltas rápidas, ultrapassagens)
+pitstops              pitstops por equipe/sessão (tempo + ranking)
+leagues              ligas (pública/privada, invite_code, owner)
+league_members        membros + pontos totais
+gp_picks              picks por (user, league, gp): 3 pilotos + reserva + team
+pricing_history       histórico de preços por GP
+scoring_config        configuração editável de pontos (admin)
+sync_jobs             histórico de sync com OpenF1
+audit_log             log de ações de admin
+```
 
-## Estrutura de dados (Supabase)
+Tudo com **RLS** ativo. Picks: só dono lê/edita antes da quali, todos da liga leem depois. Profiles públicos pra leaderboards. user_roles auth-only com `has_role()`.
 
-**Auth & social**
-- `profiles` — id (auth.users), handle (@único, editável), display_name, avatar, budget_current, budget_initial, created_at
-- `friendships` — requester_id, addressee_id, status (pending/accepted)
-- `user_roles` + enum `app_role` (admin/user) + `has_role()` security definer
+### 3. Regras do jogo (implementadas server-side)
+- **Budget**: $100M por conta
+- **3 pilotos + 1 reserva + 1 equipe** por GP
+- **Reserva** precisa ser mais barato que o mais barato dos 3 escolhidos, **não conta no budget**
+- **Preços recalculados** após cada GP (algoritmo: variação baseada em performance vs preço)
+- **Pitstop ranking da equipe** (cumulativo todas as sessões):
+  - top 10% → +10 pts
+  - 10–25% → +5
+  - 25–75% → 0
+  - 75–90% → -5
+  - bottom 10% → -10
+- **Picks travam** quando a Quali do GP começa
+- **Substituição automática**: se piloto picado tem DNS, o reserva entra
 
-**F1 dados (espelho da OpenF1)**
-- `seasons` — year, active
-- `gps` — season_id, round, name, country, circuit, start_date, end_date, status (upcoming/active/finished), lock_at (início do primeiro treino), openf1_meeting_key
-- `sessions` — gp_id, kind (fp1/fp2/fp3/quali/sprint_quali/sprint/race), date, openf1_session_key
-- `drivers` — openf1_driver_number, full_name, team_id, headshot_url, country, price_current, price_delta_last
-- `teams` — name, color, logo, price_current, price_delta_last
-- `race_results` — session_id, driver_id, position, grid, status (finished/dnf/dsq), fastest_lap, overtakes, crashes, points_awarded (json detalhado)
-- `pitstops` — session_id, team_id, driver_id, duration_s, lap
+### 4. Pontuação (configurável no admin)
+Categorias com pesos default editáveis:
+- Corrida (1º=25, 2º=18, … 10º=1)
+- Quali (pole=10, top10 decrescente)
+- Sprint (1º=8, … 8º=1)
+- Volta rápida (+5 se top10)
+- Pole position (+10)
+- DNF (-15)
+- Crash/colisão causada (-10)
+- Ultrapassagens limpas (+1 cada)
+- Penalidades (-5 cada)
 
-**Ligas & picks**
-- `leagues` — name, slug, owner_id, visibility (public/private), invite_code, max_members, created_at
-- `league_members` — league_id, user_id, joined_at, total_points
-- `gp_picks` — user_id, league_id, gp_id, driver1_id, driver2_id, driver3_id, reserve_driver_id, team_id, locked_at, total_points, breakdown (json)
-- `pricing_history` — entity_type (driver/team), entity_id, gp_id, old_price, new_price
+### 5. Sync OpenF1 (sem edge function — usa server function + cron externo)
+- `createServerFn` `syncOpenF1` que puxa: `/meetings`, `/sessions`, `/drivers`, `/position`, `/pit`, `/laps`, `/race_control`
+- Detecta DNFs, ultrapassagens, batidas via race_control messages
+- Endpoint público `/api/public/cron/sync-openf1` (verifica token compartilhado) — você pluga em qualquer cron grátis (cron-job.org, GitHub Actions)
+- Admin pode disparar sync manual no painel
 
-**Admin**
-- `scoring_config` — chave/valor JSON editável (pontos por posição, pole, FL, DNF, overtake, crash, pit ranking)
-- `sync_jobs` — tipo, status, log, started_at, finished_at
-- `audit_log` — admin_id, action, payload
+### 6. Páginas
+```text
+/                           Landing + CTA
+/auth                       Login/cadastro
+/dashboard                  Visão geral: próximo GP, meu time, pontos, posição
+/gp/$round                  GP atual: monta time (3+reserva+equipe), trava na quali
+/leagues                    Minhas ligas
+/leagues/browse             Ligas públicas
+/leagues/$slug              Liga: leaderboard, picks dos amigos (após quali)
+/leagues/create             Criar liga (pública/privada + invite code)
+/join/$inviteCode           Entrar via convite
+/friends                    Amigos + busca por @handle
+/profile                    Perfil + estatísticas
+/admin                      Gated por has_role('admin')
+  /admin/seasons              CRUD temporadas + GPs
+  /admin/drivers              CRUD pilotos + preços
+  /admin/teams                CRUD equipes
+  /admin/scoring              Editar config de pontuação
+  /admin/sync                 Disparar sync OpenF1 + ver logs
+  /admin/users                Listar usuários, atribuir role admin
+  /admin/leagues              Listar/moderar todas as ligas
+  /admin/audit                Ver audit log
+```
 
-RLS rigoroso em todas as tabelas; `user_roles` separada; grants para `authenticated`/`anon` conforme política.
+### 7. Identidade visual
+- Logo F1 Draft League (já no projeto)
+- Tema escuro: preto carbono `#0A0A0B`, vermelho F1 `#E10600`, prata
+- Fontes: Titillium Web (display, identidade F1) + Inter (texto)
+- Layout racing: cards de pilotos com cores das equipes, badges de status, animações sutis
 
-## Regras de jogo
+### 8. Stack técnica
+- TanStack Start (já configurado)
+- `@supabase/supabase-js` com URL/anon hardcoded no client (públicos, sem problema) + service_role server-only via `process.env.EXT_SB_SERVICE_ROLE_KEY`
+- TanStack Query pra cache
+- Server functions pra: validação de picks, cálculo de scoring, sync OpenF1, ações de admin
+- Sem edge functions (não precisamos; server fn do TanStack faz o mesmo papel)
 
-**Budget**
-- Cada conta começa com **$100M**
-- Cada pick por GP deve ter: soma(price dos 3 pilotos) + price(equipe) ≤ budget_current
-- Reserva: preço **menor que o piloto mais barato escolhido** e **não conta no budget**
-- Após cada GP, recalcular preços por desempenho (delta baseado em pontos vs média)
-- Fim de temporada: budget reseta para $100M, mas **preços persistem** atualizados
+## Detalhes técnicos (pra quem se importa)
 
-**Janela de seleção**
-- Pick liberado assim que GP fica "upcoming"
-- Lock automático no `lock_at` (início do FP1)
-- Alterações livres até o lock
+### Como tudo conversa com o Supabase externo
+- **Browser**: `createClient(EXT_SB_URL, EXT_SB_ANON_KEY)` com session persistente — auth + leitura via RLS como usuário logado
+- **Server functions**: `createClient(process.env.EXT_SB_URL, process.env.EXT_SB_SERVICE_ROLE_KEY)` só pra operações privilegiadas (sync, admin); pra ações do usuário, usa o token JWT do request
+- **Sem Lovable Cloud**: o template tem clients gerados pro Lovable Cloud; vou criar `src/lib/sb.ts` separado pra apontar pro seu projeto
 
-**Scoring (editável no admin via `scoring_config`)**
-Padrão inicial:
-- Posição final: 25/18/15/12/10/8/6/4/2/1 (top10), depois 0
-- Pole: +10
-- Volta mais rápida: +5
-- DNF: −15
-- Batida confirmada: −10
-- Overtake líquido: +1 cada
-- Sprint: metade dos pontos de corrida
-- Quali: posição quali ×0.5
+### Migration única
+Vou gerar `MIGRATION.sql` com tudo (enums, tables, GRANTS, RLS, policies, triggers, funções, seed admin). Você cola no SQL Editor do Supabase 1 vez. Daí pra frente nada toca o schema (mudanças futuras = novos SQLs também por SQL Editor, ou você me dá a senha do banco quando quiser).
 
-**Reserva**
-- Ativa apenas se piloto titular tem status `dnf` na corrida (não no quali/treino)
-- Se 2+ titulares DNF, só 1 reserva é usado (o reserva substitui o "primeiro DNF" cronológico)
-- Se ambos saírem e só houver 1 reserva: 1 substituído, outro fica zerado
+### Seed do admin
+A migration termina criando você:
+```sql
+-- insere via auth.users() admin API simulada com função auxiliar,
+-- OU eu rodo via service_role API depois (mais seguro)
+```
+Provavelmente vou criar via service_role API após o schema rodar.
 
-**Pontuação de equipe (pitstops)**
-- Ranking global de TODOS os pitstops da temporada (cumulativo, todas as corridas)
-- Para cada pit, posição no ranking determina pontos: top 10% → +10, top 25% → +5, mediana → 0, bottom 25% → −5, bottom 10% → −10
-- Equipe ganha soma de todos seus pits no GP corrente
-- Repetições contam (5 pits da mesma equipe = 5 contribuições)
+## Ordem de execução
 
-## Páginas
+1. **Setup base** — `src/lib/sb.ts` (clients), tema, logo, fontes, landing
+2. **Gerar MIGRATION.sql** — você cola no SQL Editor → confirma "rodou"
+3. **Seed admin** — server function que cria seu usuário + role
+4. **Auth** — `/auth` + `_authenticated` gate
+5. **F1 data + admin CRUD** — seasons, GPs, drivers, teams, scoring config
+6. **Ligas + picks + validação budget/reserva**
+7. **Sync OpenF1** + scoring engine
+8. **Páginas de jogador** — dashboard, gp, leagues, friends
+9. **Painel admin completo**
+10. **Polish visual**
 
-**Públicas**
-- `/` — landing com logo, CTA, próximos GPs, top ligas públicas
-- `/auth` — login/cadastro (email+senha, escolha de @handle)
-- `/leagues/browse` — busca de ligas públicas
+Provavelmente vai precisar de várias mensagens pra completar tudo. Cada etapa entrega algo funcional e testável.
 
-**Autenticadas (`_authenticated/`)**
-- `/dashboard` — resumo: budget, próximo GP, picks atuais, posição nas ligas
-- `/gp/$round` — detalhes do GP, lista de pilotos/equipes com preços, formulário de pick com validação de budget em tempo real
-- `/leagues` — minhas ligas + criar (public/private, gera invite link)
-- `/leagues/$slug` — leaderboard, picks dos membros (após lock), chat simples opcional
-- `/join/$inviteCode` — entrar em liga privada
-- `/friends` — pedidos pendentes, lista, buscar por @handle
-- `/profile` — editar @handle, avatar, ver histórico
+## Confirmação
 
-**Admin (`/admin`, gate por `has_role('admin')`)**
-- Dashboard: status sync, próximo GP, jobs recentes
-- Gestão de temporada/GPs/sessions (criar, editar, forçar status)
-- Drivers/Teams: editar preço manualmente, ver histórico
-- Scoring config: editor JSON com validação
-- Sync OpenF1: botão "sync agora" + cron automático
-- Recalcular pontos de um GP
-- Usuários: listar, banir, promover a admin
-- Audit log
-
-## Integração OpenF1
-
-- **Edge Function `openf1-sync`** (Supabase) — chamada por cron (a cada 5 min durante GP ativo, a cada hora fora) e botão admin
-- Endpoints usados: `/meetings`, `/sessions`, `/drivers`, `/position`, `/pit`, `/laps`, `/race_control`
-- Após cada session terminar: popular `race_results`, `pitstops`, calcular `gp_picks.total_points`, recalcular preços, atualizar `league_members.total_points`
-- Detecção de DNF: `race_control` events + ausência nas últimas voltas
-- Detecção de overtakes: diff de `position` entre voltas consecutivas (ganhos líquidos)
-- Detecção de crash: `race_control` flag `INCIDENT`/`CRASH` envolvendo o driver
-
-## Credenciais iniciais
-
-Seed: criar usuário `thony.ferreira.az@gmail.com` / `AlgumaSenha12345` com role `admin` E profile de jogador normal (@thony). Login único serve para `/admin` e jogo.
-
-## Detalhes técnicos
-
-- TanStack Start + TanStack Query (já no template)
-- Supabase via integração Lovable (mesmo Supabase de sempre, com dashboard)
-- `createServerFn` para todas operações sensíveis (pick com validação de budget, criar liga, aceitar amizade, sync)
-- Edge Function Supabase apenas para o cron OpenF1 (precisa rodar fora de request HTTP do usuário)
-- RLS: picks visíveis só após `lock_at`; perfis públicos por handle; ligas privadas exigem membership
-- Realtime opcional no leaderboard durante corrida
-- Toda lógica de budget/scoring no servidor (nunca confiar no cliente)
-
-## Entrega
-
-Vou construir tudo em uma sequência: ativar Supabase → schema completo + RLS + seed admin → auth + perfis + amizades → drivers/teams/gps + sync OpenF1 → ligas → picks com validação → scoring engine → painel admin → polish visual com logo.
-
-Como é um escopo grande, vou entregar funcional em múltiplos turnos dentro deste mesmo build, sem "será feito" — cada peça que eu fizer vai estar rodando. Quando aprovar este plano, começo imediatamente pela base (Supabase + schema + auth + admin gate), que destrava todo o resto.
+Confirma e eu já começo pelo passo 1 e 2 (entrego o `MIGRATION.sql` na mesma mensagem). Se quiser ajustar qualquer regra (pontuação, budget, reserva, etc.) avisa agora.
