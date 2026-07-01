@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SbSplatRouteImport } from './routes/sb/$'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedLeaguesRouteImport } from './routes/_authenticated/leagues'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -40,6 +41,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SbSplatRoute = SbSplatRouteImport.update({
+  id: '/sb/$',
+  path: '/sb/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leagues': typeof AuthenticatedLeaguesRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
+  '/sb/$': typeof SbSplatRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/drivers': typeof AuthenticatedAdminDriversRoute
   '/admin/gps': typeof AuthenticatedAdminGpsRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leagues': typeof AuthenticatedLeaguesRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
+  '/sb/$': typeof SbSplatRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/admin/drivers': typeof AuthenticatedAdminDriversRoute
   '/admin/gps': typeof AuthenticatedAdminGpsRoute
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/leagues': typeof AuthenticatedLeaguesRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/sb/$': typeof SbSplatRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
   '/_authenticated/admin/drivers': typeof AuthenticatedAdminDriversRoute
   '/_authenticated/admin/gps': typeof AuthenticatedAdminGpsRoute
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/leagues'
     | '/profile'
+    | '/sb/$'
     | '/admin/audit'
     | '/admin/drivers'
     | '/admin/gps'
@@ -208,6 +218,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/leagues'
     | '/profile'
+    | '/sb/$'
     | '/admin/audit'
     | '/admin/drivers'
     | '/admin/gps'
@@ -228,6 +239,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/leagues'
     | '/_authenticated/profile'
+    | '/sb/$'
     | '/_authenticated/admin/audit'
     | '/_authenticated/admin/drivers'
     | '/_authenticated/admin/gps'
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
+  SbSplatRoute: typeof SbSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sb/$': {
+      id: '/sb/$'
+      path: '/sb/$'
+      fullPath: '/sb/$'
+      preLoaderRoute: typeof SbSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/profile': {
@@ -439,7 +459,18 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
+  SbSplatRoute: SbSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
