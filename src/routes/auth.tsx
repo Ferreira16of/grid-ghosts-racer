@@ -20,22 +20,31 @@ function AuthPage() {
   useEffect(() => {
     sb.auth.getSession().then(({ data }) => {
       if (data.session) navigate({ to: "/dashboard", replace: true });
-    });
+    }).catch(() => undefined);
   }, [navigate]);
+
+  function withTimeout<T>(promise: Promise<T>, label: string) {
+    return Promise.race([
+      promise,
+      new Promise<never>((_, reject) =>
+        window.setTimeout(() => reject(new Error(`${label} demorou demais. Tente novamente.`)), 15000),
+      ),
+    ]);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
       if (mode === "login") {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
+        const { error } = await withTimeout(sb.auth.signInWithPassword({ email, password }), "Login");
         if (error) throw error;
         toast.success("Entrou na pista!");
       } else {
-        const { error } = await sb.auth.signUp({
+        const { error } = await withTimeout(sb.auth.signUp({
           email, password,
           options: { data: { handle: handle || email.split("@")[0], display_name: handle || email.split("@")[0] } },
-        });
+        }), "Cadastro");
         if (error) throw error;
         toast.success("Conta criada! Bora correr.");
       }
