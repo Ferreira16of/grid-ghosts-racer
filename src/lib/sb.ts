@@ -24,7 +24,8 @@ function directUrl() {
 }
 
 export const SB_URL = directUrl();
-export const SB_BROWSER_URL = SB_URL;
+export const SB_BROWSER_URL =
+  typeof window !== "undefined" ? `${window.location.origin}/sb` : SB_URL;
 export const SB_ANON_KEY =
   injectedString(typeof __EXT_SB_ANON_KEY__ === "undefined" ? "" : __EXT_SB_ANON_KEY__) ||
   FALLBACK_SB_ANON_KEY;
@@ -69,6 +70,13 @@ async function xhrFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
 
     request.headers.forEach((value, key) => {
       try {
+        // In the Lovable preview, same-origin requests containing a raw
+        // Authorization header can be intercepted by the preview auth bridge.
+        // Send it under an app-specific name; our /sb proxy restores it server-side.
+        if (request.url.includes("/sb/") && key.toLowerCase() === "authorization") {
+          xhr.setRequestHeader("x-f1dl-authorization", value);
+          return;
+        }
         xhr.setRequestHeader(key, value);
       } catch {
         // Ignore forbidden browser-managed headers.
