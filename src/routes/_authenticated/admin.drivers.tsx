@@ -4,82 +4,143 @@ import { useState } from "react";
 import { sb } from "@/lib/sb";
 import { toast } from "sonner";
 import { fmtMoney } from "@/lib/format";
+import { DriverAvatar } from "@/components/DriverAvatar";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
-export const Route = createFileRoute("/_authenticated/admin/drivers")({
-  component: AdminDrivers,
-});
+export const Route = createFileRoute("/_authenticated/admin/drivers")({ component: AdminDrivers });
+
+type Driver = {
+  id: string; first_name: string; last_name: string; short_code: string;
+  number: number; team_id: string; price: number; country: string | null;
+  headshot_url: string | null; total_points: number; openf1_driver_number: number | null;
+  teams?: { short_code: string; color_hex: string; name: string };
+};
 
 function AdminDrivers() {
   const qc = useQueryClient();
   const { data: drivers } = useQuery({
     queryKey: ["admin-drivers"],
-    queryFn: async () => (await sb.from("drivers").select("*, teams(short_code,color_hex)").eq("season_id", 2026).order("price", { ascending: false })).data ?? [],
+    queryFn: async () => (await sb.from("drivers").select("*, teams(name,short_code,color_hex)").eq("season_id", 2026).order("price", { ascending: false })).data as Driver[] ?? [],
   });
   const { data: teams } = useQuery({
     queryKey: ["teams-admin"],
     queryFn: async () => (await sb.from("teams").select("*").eq("season_id", 2026).order("short_code")).data ?? [],
   });
 
-  async function update(id: string, patch: any) {
-    const { error } = await sb.from("drivers").update(patch).eq("id", id);
-    if (error) toast.error(error.message); else { toast.success("Salvo"); qc.invalidateQueries({ queryKey: ["admin-drivers"] }); }
-  }
+  const [editing, setEditing] = useState<Driver | null>(null);
+  const [creating, setCreating] = useState(false);
+
   async function del(id: string) {
     if (!confirm("Excluir piloto?")) return;
     const { error } = await sb.from("drivers").delete().eq("id", id);
     if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["admin-drivers"] });
   }
 
-  const [form, setForm] = useState({ first_name: "", last_name: "", short_code: "", number: 0, team_id: "", price: 5000000, country: "" });
-  async function create() {
-    if (!form.first_name || !form.last_name || !form.team_id) return;
-    const { error } = await sb.from("drivers").insert({ ...form, season_id: 2026 });
-    if (error) toast.error(error.message); else { toast.success("Criado"); setForm({ first_name: "", last_name: "", short_code: "", number: 0, team_id: "", price: 5000000, country: "" }); qc.invalidateQueries({ queryKey: ["admin-drivers"] }); }
-  }
-
   return (
     <div className="space-y-5">
-      <h1 className="font-display text-2xl font-bold">Pilotos</h1>
-
-      <div className="rounded-xl border border-border bg-card p-4">
-        <h3 className="font-bold mb-2 text-sm">Novo piloto</h3>
-        <div className="grid grid-cols-2 md:grid-cols-7 gap-2">
-          <input placeholder="Nome" value={form.first_name} onChange={e => setForm({ ...form, first_name: e.target.value })} className="rounded border border-input bg-background px-2 py-1 text-sm" />
-          <input placeholder="Sobrenome" value={form.last_name} onChange={e => setForm({ ...form, last_name: e.target.value })} className="rounded border border-input bg-background px-2 py-1 text-sm" />
-          <input placeholder="ABV" maxLength={3} value={form.short_code} onChange={e => setForm({ ...form, short_code: e.target.value.toUpperCase() })} className="rounded border border-input bg-background px-2 py-1 text-sm" />
-          <input type="number" placeholder="#" value={form.number || ""} onChange={e => setForm({ ...form, number: +e.target.value })} className="rounded border border-input bg-background px-2 py-1 text-sm" />
-          <select value={form.team_id} onChange={e => setForm({ ...form, team_id: e.target.value })} className="rounded border border-input bg-background px-2 py-1 text-sm">
-            <option value="">Time</option>
-            {teams?.map(t => <option key={t.id} value={t.id}>{t.short_code}</option>)}
-          </select>
-          <input type="number" placeholder="Preço" value={form.price} onChange={e => setForm({ ...form, price: +e.target.value })} className="rounded border border-input bg-background px-2 py-1 text-sm" />
-          <button onClick={create} className="rounded bg-primary px-3 py-1 text-sm font-bold text-primary-foreground">Add</button>
-        </div>
+      <div className="flex items-center justify-between">
+        <h1 className="font-display text-2xl font-bold">Pilotos</h1>
+        <Button size="sm" onClick={() => setCreating(true)}>+ Novo piloto</Button>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs uppercase">
-            <tr><th className="p-2 text-left">#</th><th className="p-2 text-left">Nome</th><th className="p-2 text-left">ABV</th><th className="p-2 text-left">Time</th><th className="p-2 text-left">Preço</th><th className="p-2 text-left">Pontos</th><th></th></tr>
+            <tr>
+              <th className="p-2 text-left">Foto</th>
+              <th className="p-2 text-left">#</th>
+              <th className="p-2 text-left">Nome</th>
+              <th className="p-2 text-left">ABV</th>
+              <th className="p-2 text-left">Time</th>
+              <th className="p-2 text-left">Preço</th>
+              <th className="p-2 text-left">Pts</th>
+              <th></th>
+            </tr>
           </thead>
           <tbody>
-            {drivers?.map((d: any) => (
+            {drivers?.map((d) => (
               <tr key={d.id} className="border-t border-border">
+                <td className="p-2"><DriverAvatar url={d.headshot_url} name={d.last_name} color={d.teams?.color_hex} size={36} /></td>
                 <td className="p-2 font-mono">{d.number}</td>
                 <td className="p-2">{d.first_name} <span className="font-bold">{d.last_name}</span></td>
-                <td className="p-2"><span className="rounded px-1.5 py-0.5 text-xs font-bold" style={{ background: d.teams?.color_hex, color: "#fff" }}>{d.short_code}</span></td>
+                <td className="p-2"><span className="rounded px-1.5 py-0.5 text-xs font-bold text-white" style={{ background: d.teams?.color_hex }}>{d.short_code}</span></td>
                 <td className="p-2">{d.teams?.short_code}</td>
-                <td className="p-2">
-                  <input type="number" defaultValue={d.price} onBlur={e => { if (+e.target.value !== d.price) update(d.id, { price: +e.target.value }); }} className="w-24 rounded border border-input bg-background px-2 py-0.5 text-xs" />
-                  <span className="text-xs text-muted-foreground ml-1">{fmtMoney(d.price)}</span>
-                </td>
+                <td className="p-2">{fmtMoney(d.price)}</td>
                 <td className="p-2 font-bold">{d.total_points}</td>
-                <td className="p-2"><button onClick={() => del(d.id)} className="text-xs text-destructive hover:underline">excluir</button></td>
+                <td className="p-2 flex gap-2">
+                  <button onClick={() => setEditing(d)} className="text-xs text-primary hover:underline">editar</button>
+                  <button onClick={() => del(d.id)} className="text-xs text-destructive hover:underline">excluir</button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      <DriverEditDialog
+        open={!!editing || creating}
+        driver={editing}
+        teams={teams ?? []}
+        onClose={() => { setEditing(null); setCreating(false); }}
+        onSaved={() => qc.invalidateQueries({ queryKey: ["admin-drivers"] })}
+      />
     </div>
+  );
+}
+
+function DriverEditDialog({ open, driver, teams, onClose, onSaved }: {
+  open: boolean; driver: Driver | null; teams: any[]; onClose: () => void; onSaved: () => void;
+}) {
+  const isNew = !driver;
+  const [f, setF] = useState<any>({});
+  // reset form when opening
+  useState(() => setF(driver ?? { first_name: "", last_name: "", short_code: "", number: 0, team_id: teams[0]?.id, price: 10000000, country: "", headshot_url: "", openf1_driver_number: 0 }));
+  const state = driver ? { ...driver, ...f } : { first_name: "", last_name: "", short_code: "", number: 0, team_id: teams[0]?.id, price: 10000000, country: "", headshot_url: "", openf1_driver_number: 0, ...f };
+
+  async function save() {
+    const payload = {
+      first_name: state.first_name, last_name: state.last_name, short_code: state.short_code.toUpperCase(),
+      number: +state.number, team_id: state.team_id, price: +state.price, country: state.country || null,
+      headshot_url: state.headshot_url || null, openf1_driver_number: +state.openf1_driver_number || null,
+    };
+    if (isNew) {
+      const { error } = await sb.from("drivers").insert({ ...payload, season_id: 2026 });
+      if (error) return toast.error(error.message);
+    } else {
+      const { error } = await sb.from("drivers").update(payload).eq("id", driver!.id);
+      if (error) return toast.error(error.message);
+    }
+    toast.success("Salvo");
+    onSaved(); onClose();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader><DialogTitle>{isNew ? "Novo piloto" : `Editar ${driver?.first_name} ${driver?.last_name}`}</DialogTitle></DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          <div><Label>Nome</Label><Input value={state.first_name} onChange={e => setF({ ...state, first_name: e.target.value })} /></div>
+          <div><Label>Sobrenome</Label><Input value={state.last_name} onChange={e => setF({ ...state, last_name: e.target.value })} /></div>
+          <div><Label>ABV (3 letras)</Label><Input maxLength={3} value={state.short_code} onChange={e => setF({ ...state, short_code: e.target.value.toUpperCase() })} /></div>
+          <div><Label>Número</Label><Input type="number" value={state.number || ""} onChange={e => setF({ ...state, number: +e.target.value })} /></div>
+          <div className="col-span-2"><Label>Time</Label>
+            <select value={state.team_id ?? ""} onChange={e => setF({ ...state, team_id: e.target.value })} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+              {teams.map(t => <option key={t.id} value={t.id}>{t.name} ({t.short_code})</option>)}
+            </select>
+          </div>
+          <div><Label>Preço ($)</Label><Input type="number" value={state.price} onChange={e => setF({ ...state, price: +e.target.value })} /></div>
+          <div><Label>País</Label><Input value={state.country ?? ""} onChange={e => setF({ ...state, country: e.target.value })} /></div>
+          <div className="col-span-2"><Label>Headshot URL</Label><Input value={state.headshot_url ?? ""} onChange={e => setF({ ...state, headshot_url: e.target.value })} placeholder="https://media.formula1.com/..." /></div>
+          <div><Label>OpenF1 driver #</Label><Input type="number" value={state.openf1_driver_number ?? ""} onChange={e => setF({ ...state, openf1_driver_number: +e.target.value })} /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button onClick={save}>Salvar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
