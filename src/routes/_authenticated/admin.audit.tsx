@@ -19,8 +19,8 @@ function AdminAudit() {
   const { data: jobs } = useQuery({ queryKey: ["sync-jobs"], queryFn: async () => (await sb.from("sync_jobs").select("*").order("started_at", { ascending: false }).limit(50)).data ?? [] });
   const { data: gps } = useQuery({ queryKey: ["gps-sync"], queryFn: async () => (await sb.from("gps").select("id, round, name, openf1_meeting_key, race_at").eq("season_id", 2026).order("round")).data ?? [] });
 
-  async function logJob(kind: string, status: "success" | "error", meta: any = {}) {
-    await sb.from("sync_jobs").insert({ kind, status, meta, finished_at: new Date().toISOString() });
+  async function logJob(kind: string, status: "success" | "error", result: any = {}) {
+    await sb.from("sync_jobs").insert({ kind, status, result, finished_at: new Date().toISOString() });
     qc.invalidateQueries({ queryKey: ["sync-jobs"] });
   }
 
