@@ -87,10 +87,8 @@ function AuthPage() {
               {loading ? "..." : (mode === "login" ? "ENTRAR" : "CRIAR CONTA")}
             </button>
           </form>
-          <p className="text-xs text-center text-muted-foreground mt-4">
-            Admin: thony.ferreira.az@gmail.com
-          </p>
         </div>
+
       </div>
     </div>
   );
