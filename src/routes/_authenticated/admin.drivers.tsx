@@ -95,10 +95,12 @@ function DriverEditDialog({ open, driver, teams, onClose, onSaved }: {
   open: boolean; driver: Driver | null; teams: any[]; onClose: () => void; onSaved: () => void;
 }) {
   const isNew = !driver;
-  const [f, setF] = useState<any>({});
-  // reset form when opening
-  useState(() => setF(driver ?? { first_name: "", last_name: "", short_code: "", number: 0, team_id: teams[0]?.id, price: 10000000, country: "", headshot_url: "", openf1_driver_number: 0 }));
-  const state = driver ? { ...driver, ...f } : { first_name: "", last_name: "", short_code: "", number: 0, team_id: teams[0]?.id, price: 10000000, country: "", headshot_url: "", openf1_driver_number: 0, ...f };
+  const [state, setState] = useState<any>({});
+  useEffect(() => {
+    if (!open) return;
+    setState(driver ?? { first_name: "", last_name: "", short_code: "", number: 0, team_id: teams[0]?.id ?? "", price: 10000000, country: "", headshot_url: "", openf1_driver_number: 0 });
+  }, [open, driver, teams]);
+  const setF = (patch: any) => setState((s: any) => ({ ...s, ...patch }));
 
   async function save() {
     const payload = {
