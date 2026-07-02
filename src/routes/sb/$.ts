@@ -55,7 +55,9 @@ async function handler({ request }: { request: Request }) {
   responseHeaders.delete("transfer-encoding");
   Object.entries(corsHeaders(request)).forEach(([key, value]) => responseHeaders.set(key, value));
 
-  return new Response(upstream.body, {
+  // 204/205/304 cannot carry a body — passing upstream.body throws in Workers.
+  const nullBody = upstream.status === 204 || upstream.status === 205 || upstream.status === 304;
+  return new Response(nullBody ? null : upstream.body, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: responseHeaders,
