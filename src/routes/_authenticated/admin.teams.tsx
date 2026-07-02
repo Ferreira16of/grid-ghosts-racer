@@ -58,9 +58,12 @@ function AdminTeams() {
 
 function TeamEditDialog({ open, team, onClose, onSaved }: { open: boolean; team: Team | null; onClose: () => void; onSaved: () => void }) {
   const isNew = !team;
-  const [f, setF] = useState<any>({});
-  useState(() => setF(team ?? { name: "", short_code: "", color_hex: "#888888", price: 10000000 }));
-  const state = team ? { ...team, ...f } : { name: "", short_code: "", color_hex: "#888888", price: 10000000, ...f };
+  const [state, setState] = useState<any>({});
+  useEffect(() => {
+    if (!open) return;
+    setState(team ?? { name: "", short_code: "", color_hex: "#888888", price: 10000000 });
+  }, [open, team]);
+  const setF = (patch: any) => setState((s: any) => ({ ...s, ...patch }));
 
   async function save() {
     const payload = { name: state.name, short_code: state.short_code.toUpperCase(), color_hex: state.color_hex, price: +state.price };
