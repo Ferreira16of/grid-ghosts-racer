@@ -5,6 +5,7 @@ import { sb } from "@/lib/sb";
 import { useAuth, useMyProfile } from "@/lib/auth";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { toast } from "sonner";
+import { DriverAvatar } from "@/components/DriverAvatar";
 
 export const Route = createFileRoute("/_authenticated/gp/$round")({
   head: () => ({ meta: [{ title: "GP — Montar time" }] }),
