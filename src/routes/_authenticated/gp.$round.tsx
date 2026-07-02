@@ -5,6 +5,7 @@ import { sb } from "@/lib/sb";
 import { useAuth, useMyProfile } from "@/lib/auth";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { toast } from "sonner";
+import { DriverAvatar } from "@/components/DriverAvatar";
 
 export const Route = createFileRoute("/_authenticated/gp/$round")({
   head: () => ({ meta: [{ title: "GP — Montar time" }] }),
@@ -145,13 +146,14 @@ function GpPage() {
             const slot = picks.d1 === d.id ? "1" : picks.d2 === d.id ? "2" : picks.d3 === d.id ? "3" : picks.reserve === d.id ? "R" : null;
             return (
               <button key={d.id} disabled={isLocked} onClick={() => pickDriver(d)}
-                className={`rounded-lg border-2 p-3 text-left flex items-center justify-between gap-2 transition ${slot ? "border-primary bg-primary/10" : "border-border bg-card hover:border-border/80"}`}
+                className={`rounded-lg border-2 p-3 text-left flex items-center gap-3 transition ${slot ? "border-primary bg-primary/10" : "border-border bg-card hover:border-border/80"}`}
                 style={{ borderLeftColor: (d as any).teams?.color_hex || "#888", borderLeftWidth: 4 }}>
-                <div>
-                  <div className="font-semibold text-sm">#{d.number} {d.first_name} <span className="font-bold">{d.last_name}</span></div>
+                <DriverAvatar url={(d as any).headshot_url} name={d.last_name} color={(d as any).teams?.color_hex} size={44} />
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold text-sm truncate">#{d.number} {d.first_name} <span className="font-bold">{d.last_name}</span></div>
                   <div className="text-xs text-muted-foreground">{(d as any).teams?.short_code} • {fmtMoney(d.price)}</div>
                 </div>
-                {slot && <div className="rounded bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">{slot}</div>}
+                {slot && <div className="rounded bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground shrink-0">{slot}</div>}
               </button>
             );
           })}

@@ -15,12 +15,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SbSplatRouteImport } from './routes/sb/$'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedLeaguesRouteImport } from './routes/_authenticated/leagues'
+import { Route as AuthenticatedFriendsRouteImport } from './routes/_authenticated/friends'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedLeaguesSlugRouteImport } from './routes/_authenticated/leagues.$slug'
 import { Route as AuthenticatedGpRoundRouteImport } from './routes/_authenticated/gp.$round'
+import { Route as AuthenticatedDriverIdRouteImport } from './routes/_authenticated/driver.$id'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin.users'
 import { Route as AuthenticatedAdminTeamsRouteImport } from './routes/_authenticated/admin.teams'
 import { Route as AuthenticatedAdminScoringRouteImport } from './routes/_authenticated/admin.scoring'
@@ -58,6 +60,11 @@ const AuthenticatedLeaguesRoute = AuthenticatedLeaguesRouteImport.update({
   path: '/leagues',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedFriendsRoute = AuthenticatedFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -87,6 +94,11 @@ const AuthenticatedLeaguesSlugRoute =
 const AuthenticatedGpRoundRoute = AuthenticatedGpRoundRouteImport.update({
   id: '/gp/$round',
   path: '/gp/$round',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedDriverIdRoute = AuthenticatedDriverIdRouteImport.update({
+  id: '/driver/$id',
+  path: '/driver/$id',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
@@ -134,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/calendar': typeof AuthenticatedCalendarRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/friends': typeof AuthenticatedFriendsRoute
   '/leagues': typeof AuthenticatedLeaguesRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
   '/sb/$': typeof SbSplatRoute
@@ -144,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/admin/scoring': typeof AuthenticatedAdminScoringRoute
   '/admin/teams': typeof AuthenticatedAdminTeamsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/driver/$id': typeof AuthenticatedDriverIdRoute
   '/gp/$round': typeof AuthenticatedGpRoundRoute
   '/leagues/$slug': typeof AuthenticatedLeaguesSlugRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -153,6 +167,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/friends': typeof AuthenticatedFriendsRoute
   '/leagues': typeof AuthenticatedLeaguesRouteWithChildren
   '/profile': typeof AuthenticatedProfileRoute
   '/sb/$': typeof SbSplatRoute
@@ -163,6 +178,7 @@ export interface FileRoutesByTo {
   '/admin/scoring': typeof AuthenticatedAdminScoringRoute
   '/admin/teams': typeof AuthenticatedAdminTeamsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/driver/$id': typeof AuthenticatedDriverIdRoute
   '/gp/$round': typeof AuthenticatedGpRoundRoute
   '/leagues/$slug': typeof AuthenticatedLeaguesSlugRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -175,6 +191,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/friends': typeof AuthenticatedFriendsRoute
   '/_authenticated/leagues': typeof AuthenticatedLeaguesRouteWithChildren
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/sb/$': typeof SbSplatRoute
@@ -185,6 +202,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/scoring': typeof AuthenticatedAdminScoringRoute
   '/_authenticated/admin/teams': typeof AuthenticatedAdminTeamsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/_authenticated/driver/$id': typeof AuthenticatedDriverIdRoute
   '/_authenticated/gp/$round': typeof AuthenticatedGpRoundRoute
   '/_authenticated/leagues/$slug': typeof AuthenticatedLeaguesSlugRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -197,6 +215,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/calendar'
     | '/dashboard'
+    | '/friends'
     | '/leagues'
     | '/profile'
     | '/sb/$'
@@ -207,6 +226,7 @@ export interface FileRouteTypes {
     | '/admin/scoring'
     | '/admin/teams'
     | '/admin/users'
+    | '/driver/$id'
     | '/gp/$round'
     | '/leagues/$slug'
     | '/admin/'
@@ -216,6 +236,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/calendar'
     | '/dashboard'
+    | '/friends'
     | '/leagues'
     | '/profile'
     | '/sb/$'
@@ -226,6 +247,7 @@ export interface FileRouteTypes {
     | '/admin/scoring'
     | '/admin/teams'
     | '/admin/users'
+    | '/driver/$id'
     | '/gp/$round'
     | '/leagues/$slug'
     | '/admin'
@@ -237,6 +259,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/calendar'
     | '/_authenticated/dashboard'
+    | '/_authenticated/friends'
     | '/_authenticated/leagues'
     | '/_authenticated/profile'
     | '/sb/$'
@@ -247,6 +270,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/scoring'
     | '/_authenticated/admin/teams'
     | '/_authenticated/admin/users'
+    | '/_authenticated/driver/$id'
     | '/_authenticated/gp/$round'
     | '/_authenticated/leagues/$slug'
     | '/_authenticated/admin/'
@@ -303,6 +327,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLeaguesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/friends': {
+      id: '/_authenticated/friends'
+      path: '/friends'
+      fullPath: '/friends'
+      preLoaderRoute: typeof AuthenticatedFriendsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
@@ -343,6 +374,13 @@ declare module '@tanstack/react-router' {
       path: '/gp/$round'
       fullPath: '/gp/$round'
       preLoaderRoute: typeof AuthenticatedGpRoundRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/driver/$id': {
+      id: '/_authenticated/driver/$id'
+      path: '/driver/$id'
+      fullPath: '/driver/$id'
+      preLoaderRoute: typeof AuthenticatedDriverIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/admin/users': {
@@ -437,8 +475,10 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedFriendsRoute: typeof AuthenticatedFriendsRoute
   AuthenticatedLeaguesRoute: typeof AuthenticatedLeaguesRouteWithChildren
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedDriverIdRoute: typeof AuthenticatedDriverIdRoute
   AuthenticatedGpRoundRoute: typeof AuthenticatedGpRoundRoute
 }
 
@@ -446,8 +486,10 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedFriendsRoute: AuthenticatedFriendsRoute,
   AuthenticatedLeaguesRoute: AuthenticatedLeaguesRouteWithChildren,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedDriverIdRoute: AuthenticatedDriverIdRoute,
   AuthenticatedGpRoundRoute: AuthenticatedGpRoundRoute,
 }
 

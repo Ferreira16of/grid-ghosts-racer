@@ -1,43 +1,38 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { sb } from "@/lib/sb";
 import { toast } from "sonner";
 import { fmtMoney } from "@/lib/format";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/admin/teams")({ component: AdminTeams });
+
+type Team = { id: string; name: string; short_code: string; color_hex: string; price: number; total_points: number };
 
 function AdminTeams() {
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ["admin-teams"],
-    queryFn: async () => (await sb.from("teams").select("*").eq("season_id", 2026).order("price", { ascending: false })).data ?? [],
+    queryFn: async () => (await sb.from("teams").select("*").eq("season_id", 2026).order("price", { ascending: false })).data as Team[] ?? [],
   });
-  const [form, setForm] = useState({ name: "", short_code: "", color_hex: "#888888", price: 5000000 });
+  const [editing, setEditing] = useState<Team | null>(null);
+  const [creating, setCreating] = useState(false);
 
-  async function create() {
-    if (!form.name || !form.short_code) return;
-    const { error } = await sb.from("teams").insert({ ...form, season_id: 2026 });
-    if (error) toast.error(error.message); else { setForm({ name: "", short_code: "", color_hex: "#888888", price: 5000000 }); qc.invalidateQueries({ queryKey: ["admin-teams"] }); }
-  }
-  async function update(id: string, patch: any) {
-    const { error } = await sb.from("teams").update(patch).eq("id", id);
+  async function del(id: string) {
+    if (!confirm("Excluir equipe?")) return;
+    const { error } = await sb.from("teams").delete().eq("id", id);
     if (error) toast.error(error.message); else qc.invalidateQueries({ queryKey: ["admin-teams"] });
   }
-  async function del(id: string) {
-    if (!confirm("Excluir?")) return;
-    await sb.from("teams").delete().eq("id", id);
-    qc.invalidateQueries({ queryKey: ["admin-teams"] });
-  }
+
   return (
     <div className="space-y-5">
-      <h1 className="font-display text-2xl font-bold">Equipes</h1>
-      <div className="rounded-xl border border-border bg-card p-4 grid grid-cols-2 md:grid-cols-5 gap-2">
-        <input placeholder="Nome" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="rounded border border-input bg-background px-2 py-1 text-sm" />
-        <input placeholder="ABV" value={form.short_code} onChange={e => setForm({ ...form, short_code: e.target.value.toUpperCase() })} className="rounded border border-input bg-background px-2 py-1 text-sm" />
-        <input type="color" value={form.color_hex} onChange={e => setForm({ ...form, color_hex: e.target.value })} className="rounded h-8" />
-        <input type="number" value={form.price} onChange={e => setForm({ ...form, price: +e.target.value })} className="rounded border border-input bg-background px-2 py-1 text-sm" />
-        <button onClick={create} className="rounded bg-primary px-3 py-1 text-sm font-bold text-primary-foreground">Add</button>
+      <div className="flex items-center justify-between">
+        <h1 className="font-display text-2xl font-bold">Equipes</h1>
+        <Button size="sm" onClick={() => setCreating(true)}>+ Nova equipe</Button>
       </div>
       <div className="grid gap-2">
         {data?.map(t => (
@@ -46,12 +41,57 @@ function AdminTeams() {
               <div className="font-bold">{t.name} <span className="text-xs text-muted-foreground">({t.short_code})</span></div>
               <div className="text-xs text-muted-foreground">{fmtMoney(t.price)} • {t.total_points} pts</div>
             </div>
-            <input type="number" defaultValue={t.price} onBlur={e => { if (+e.target.value !== t.price) update(t.id, { price: +e.target.value }); }} className="w-28 rounded border border-input bg-background px-2 py-1 text-xs" />
-            <input type="color" defaultValue={t.color_hex} onBlur={e => { if (e.target.value !== t.color_hex) update(t.id, { color_hex: e.target.value }); }} className="h-8 w-10" />
-            <button onClick={() => del(t.id)} className="text-xs text-destructive">excluir</button>
+            <button onClick={() => setEditing(t)} className="text-xs text-primary hover:underline">editar</button>
+            <button onClick={() => del(t.id)} className="text-xs text-destructive hover:underline">excluir</button>
           </div>
         ))}
       </div>
+      <TeamEditDialog
+        open={!!editing || creating}
+        team={editing}
+        onClose={() => { setEditing(null); setCreating(false); }}
+        onSaved={() => qc.invalidateQueries({ queryKey: ["admin-teams"] })}
+      />
     </div>
+  );
+}
+
+function TeamEditDialog({ open, team, onClose, onSaved }: { open: boolean; team: Team | null; onClose: () => void; onSaved: () => void }) {
+  const isNew = !team;
+  const [state, setState] = useState<any>({});
+  useEffect(() => {
+    if (!open) return;
+    setState(team ?? { name: "", short_code: "", color_hex: "#888888", price: 10000000 });
+  }, [open, team]);
+  const setF = (patch: any) => setState((s: any) => ({ ...s, ...patch }));
+
+  async function save() {
+    const payload = { name: state.name, short_code: state.short_code.toUpperCase(), color_hex: state.color_hex, price: +state.price };
+    if (isNew) {
+      const { error } = await sb.from("teams").insert({ ...payload, season_id: 2026 });
+      if (error) return toast.error(error.message);
+    } else {
+      const { error } = await sb.from("teams").update(payload).eq("id", team!.id);
+      if (error) return toast.error(error.message);
+    }
+    toast.success("Salvo"); onSaved(); onClose();
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={o => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>{isNew ? "Nova equipe" : `Editar ${team?.name}`}</DialogTitle></DialogHeader>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="col-span-2"><Label>Nome</Label><Input value={state.name} onChange={e => setF({ ...state, name: e.target.value })} /></div>
+          <div><Label>ABV</Label><Input maxLength={4} value={state.short_code} onChange={e => setF({ ...state, short_code: e.target.value.toUpperCase() })} /></div>
+          <div><Label>Cor</Label><Input type="color" value={state.color_hex} onChange={e => setF({ ...state, color_hex: e.target.value })} /></div>
+          <div className="col-span-2"><Label>Preço ($)</Label><Input type="number" value={state.price} onChange={e => setF({ ...state, price: +e.target.value })} /></div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button onClick={save}>Salvar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
