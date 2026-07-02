@@ -2,7 +2,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { Logo } from "./Logo";
 import { useAuth, useIsAdmin, useMyProfile } from "@/lib/auth";
 import { fmtMoney } from "@/lib/format";
-import { LogOut, LayoutDashboard, Calendar, Trophy, User, Shield } from "lucide-react";
+import { LogOut, LayoutDashboard, Calendar, Trophy, User, Shield, Users } from "lucide-react";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { userId, signOut } = useAuth();
@@ -14,6 +14,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/calendar", label: "Calendário", icon: Calendar },
     { to: "/leagues", label: "Ligas", icon: Trophy },
+    { to: "/friends", label: "Amigos", icon: Users },
     { to: "/profile", label: "Perfil", icon: User },
   ];
 
