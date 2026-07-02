@@ -20,11 +20,14 @@ const links = [
 ];
 
 function AdminLayout() {
-  const { userId } = useAuth();
-  const { data: isAdmin, isLoading } = useIsAdmin(userId);
+  const { userId, ready } = useAuth();
+  const { data: isAdmin, isLoading, isFetched } = useIsAdmin(userId);
   const navigate = useNavigate();
-  useEffect(() => { if (!isLoading && !isAdmin) navigate({ to: "/dashboard", replace: true }); }, [isAdmin, isLoading, navigate]);
-  if (isLoading) return <div className="text-muted-foreground">…</div>;
+  const resolved = ready && !!userId && isFetched && !isLoading;
+  useEffect(() => {
+    if (resolved && !isAdmin) navigate({ to: "/dashboard", replace: true });
+  }, [resolved, isAdmin, navigate]);
+  if (!resolved) return <div className="text-muted-foreground p-6">Verificando permissões…</div>;
   if (!isAdmin) return null;
   return (
     <div className="grid md:grid-cols-[220px_1fr] gap-6">
