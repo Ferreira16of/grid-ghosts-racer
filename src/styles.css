@@ -123,3 +123,11 @@ h1, h2, h3, h4, h5, h6, .font-display {
   background-position: 4px 0, 4px 0, 0 0, 0 0;
   background-size: 8px 8px;
 }
+
+/* Utilities */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@media (min-width: 400px) {
+  .xs\:inline { display: inline; }
+}
