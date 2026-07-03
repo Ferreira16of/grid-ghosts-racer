@@ -108,15 +108,19 @@ function DriverEditDialog({ open, driver, teams, onClose, onSaved }: {
       number: +state.number, team_id: state.team_id, price: +state.price, country: state.country || null,
       headshot_url: state.headshot_url || null, openf1_driver_number: +state.openf1_driver_number || null,
     };
-    if (isNew) {
-      const { error } = await sb.from("drivers").insert({ ...payload, season_id: 2026 });
-      if (error) return toast.error(error.message);
-    } else {
-      const { error } = await sb.from("drivers").update(payload).eq("id", driver!.id);
-      if (error) return toast.error(error.message);
+    try {
+      if (isNew) {
+        const { error } = await sb.from("drivers").insert({ ...payload, season_id: 2026 });
+        if (error) throw error;
+      } else {
+        const { error } = await sb.from("drivers").update(payload).eq("id", driver!.id);
+        if (error) throw error;
+      }
+      toast.success("Salvo");
+      onSaved(); onClose();
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erro ao salvar");
     }
-    toast.success("Salvo");
-    onSaved(); onClose();
   }
 
   return (
