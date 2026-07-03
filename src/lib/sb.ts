@@ -93,9 +93,16 @@ async function xhrFetch(input: RequestInfo | URL, init?: RequestInit): Promise<R
 
     xhr.onload = () => {
       request.signal.removeEventListener("abort", abort);
+      const status = xhr.status === 1223 ? 204 : xhr.status;
+      // Response() throws if given a non-null body (even "") alongside a
+      // null-body status. Supabase replies 204 with an empty body by default
+      // on inserts/updates/deletes, which was throwing here and leaving the
+      // promise unsettled forever — the request had already succeeded
+      // server-side, but callers never saw the response.
+      const nullBodyStatus = status === 204 || status === 205 || status === 304;
       resolve(
-        new Response(xhr.responseText, {
-          status: xhr.status === 1223 ? 204 : xhr.status,
+        new Response(nullBodyStatus ? null : xhr.responseText, {
+          status,
           statusText: xhr.statusText,
           headers: parseXhrHeaders(xhr.getAllResponseHeaders()),
         }),

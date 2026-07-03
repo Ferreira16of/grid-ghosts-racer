@@ -67,14 +67,18 @@ function TeamEditDialog({ open, team, onClose, onSaved }: { open: boolean; team:
 
   async function save() {
     const payload = { name: state.name, short_code: state.short_code.toUpperCase(), color_hex: state.color_hex, price: +state.price };
-    if (isNew) {
-      const { error } = await sb.from("teams").insert({ ...payload, season_id: 2026 });
-      if (error) return toast.error(error.message);
-    } else {
-      const { error } = await sb.from("teams").update(payload).eq("id", team!.id);
-      if (error) return toast.error(error.message);
+    try {
+      if (isNew) {
+        const { error } = await sb.from("teams").insert({ ...payload, season_id: 2026 });
+        if (error) throw error;
+      } else {
+        const { error } = await sb.from("teams").update(payload).eq("id", team!.id);
+        if (error) throw error;
+      }
+      toast.success("Salvo"); onSaved(); onClose();
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erro ao salvar");
     }
-    toast.success("Salvo"); onSaved(); onClose();
   }
 
   return (
