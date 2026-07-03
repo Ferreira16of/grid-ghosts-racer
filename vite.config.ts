@@ -15,6 +15,13 @@ const SB_URL = process.env.EXT_SB_URL?.startsWith("http")
 const SB_ANON = process.env.EXT_SB_ANON_KEY ?? "";
 
 export default defineConfig({
+  // Pin the Nitro build target to Netlify. Without this, Nitro's zero-config
+  // build defaults to the `cloudflare-module` preset (see the note atop this
+  // file), which doesn't emit `.output/public` and breaks the Netlify deploy
+  // (publish dir configured in netlify.toml).
+  nitro: {
+    preset: "netlify",
+  },
   tanstackStart: {
     server: { entry: "server" },
   },

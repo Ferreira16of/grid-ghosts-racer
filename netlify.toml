@@ -1,17 +1,17 @@
 # Netlify config for TanStack Start (SSR via Netlify Functions)
 [build]
   command = "bun run build"
-  publish = ".output/public"
+  publish = "dist"
 
 [build.environment]
   NODE_VERSION = "20"
 
-[functions]
-  directory = ".output/server"
-  node_bundler = "esbuild"
+# Nitro's "netlify" preset (configured in vite.config.ts) pre-bundles the SSR
+# function straight into .netlify/functions-internal, which Netlify picks up
+# automatically — no [functions] directory override is needed here.
 
 # All non-static requests go through the SSR handler. TanStack Start emits
-# a Netlify-compatible server bundle in .output/server via nitro's netlify preset.
+# a Netlify-compatible server bundle in .netlify/functions-internal via nitro's netlify preset.
 [[redirects]]
   from = "/*"
   to = "/.netlify/functions/server"
