@@ -30,6 +30,7 @@ import { Route as AuthenticatedAdminResultsRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminGpsRouteImport } from './routes/_authenticated/admin.gps'
 import { Route as AuthenticatedAdminDriversRouteImport } from './routes/_authenticated/admin.drivers'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
+import { Route as ApiPublicCronSyncRouteImport } from './routes/api/public/cron.sync'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -139,6 +140,11 @@ const AuthenticatedAdminAuditRoute = AuthenticatedAdminAuditRouteImport.update({
   path: '/audit',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const ApiPublicCronSyncRoute = ApiPublicCronSyncRouteImport.update({
+  id: '/api/public/cron/sync',
+  path: '/api/public/cron/sync',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/gp/$round': typeof AuthenticatedGpRoundRoute
   '/leagues/$slug': typeof AuthenticatedLeaguesSlugRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/cron/sync': typeof ApiPublicCronSyncRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/gp/$round': typeof AuthenticatedGpRoundRoute
   '/leagues/$slug': typeof AuthenticatedLeaguesSlugRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/api/public/cron/sync': typeof ApiPublicCronSyncRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/_authenticated/gp/$round': typeof AuthenticatedGpRoundRoute
   '/_authenticated/leagues/$slug': typeof AuthenticatedLeaguesSlugRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/cron/sync': typeof ApiPublicCronSyncRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -230,6 +239,7 @@ export interface FileRouteTypes {
     | '/gp/$round'
     | '/leagues/$slug'
     | '/admin/'
+    | '/api/public/cron/sync'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -251,6 +261,7 @@ export interface FileRouteTypes {
     | '/gp/$round'
     | '/leagues/$slug'
     | '/admin'
+    | '/api/public/cron/sync'
   id:
     | '__root__'
     | '/'
@@ -274,6 +285,7 @@ export interface FileRouteTypes {
     | '/_authenticated/gp/$round'
     | '/_authenticated/leagues/$slug'
     | '/_authenticated/admin/'
+    | '/api/public/cron/sync'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -281,6 +293,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
   SbSplatRoute: typeof SbSplatRoute
+  ApiPublicCronSyncRoute: typeof ApiPublicCronSyncRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -432,6 +445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAuditRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/public/cron/sync': {
+      id: '/api/public/cron/sync'
+      path: '/api/public/cron/sync'
+      fullPath: '/api/public/cron/sync'
+      preLoaderRoute: typeof ApiPublicCronSyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -502,17 +522,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
   SbSplatRoute: SbSplatRoute,
+  ApiPublicCronSyncRoute: ApiPublicCronSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

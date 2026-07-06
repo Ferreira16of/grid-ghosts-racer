@@ -73,7 +73,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "F1 Draft League" },
-      { name: "description", content: "Fantasy F1 com budget, picks, ligas com amigos e sync ao vivo da OpenF1." },
+      { name: "description", content: "F1 Draft League — fantasy da Fórmula 1 com budget, escalação semanal, ligas privadas e ranking ao vivo da temporada 2026." },
       { property: "og:title", content: "F1 Draft League" },
       { property: "og:description", content: "Fantasy F1 com budget e ligas." },
       { property: "og:type", content: "website" },

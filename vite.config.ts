@@ -19,8 +19,10 @@ export default defineConfig({
   // build defaults to the `cloudflare-module` preset (see the note atop this
   // file), which doesn't emit `.output/public` and breaks the Netlify deploy
   // (publish dir configured in netlify.toml).
+  // Nitro build target. Defaults to Netlify. Set NITRO_PRESET=vercel (or another)
+  // to deploy elsewhere. Vercel: `NITRO_PRESET=vercel bun run build`.
   nitro: {
-    preset: "netlify",
+    preset: process.env.NITRO_PRESET ?? "netlify",
   },
   tanstackStart: {
     server: { entry: "server" },
