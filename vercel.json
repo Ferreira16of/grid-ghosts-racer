@@ -1,12 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "bun run build",
+  "buildCommand": "NITRO_PRESET=vercel bun run build",
   "framework": null,
   "crons": [
-    {
-      "path": "/api/public/cron/sync?token=REPLACE_WITH_CRON_SECRET",
-      "schedule": "*/10 * * * *"
-    }
+    { "path": "/api/public/cron/sync?token=SET_CRON_SECRET_ENV_ON_VERCEL", "schedule": "*/10 * * * *" }
   ],
   "headers": [
     {
@@ -17,3 +14,4 @@
     }
   ]
 }
+
