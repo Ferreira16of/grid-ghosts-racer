@@ -29,6 +29,10 @@ function GpPage() {
     queryKey: ["gp", round],
     queryFn: async () => (await sb.from("gps").select("*").eq("season_id", 2026).eq("round", Number(round)).maybeSingle()).data,
   });
+  const { data: nextGp } = useQuery({
+    queryKey: ["next-gp-any"],
+    queryFn: async () => (await sb.from("gps").select("id, round, name, race_at").eq("season_id", 2026).gte("race_at", new Date().toISOString()).order("race_at").limit(1).maybeSingle()).data,
+  });
   const { data: drivers } = useQuery({
     queryKey: ["drivers-2026"],
     queryFn: async () => (await sb.from("drivers").select("*, teams(name,short_code,color_hex)").eq("season_id", 2026).order("price", { ascending: false })).data ?? [],
