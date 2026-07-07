@@ -358,8 +358,26 @@ function GpPage() {
 
       {/* Ação salvar fixa embaixo em mobile */}
       <div className="fixed bottom-0 inset-x-0 z-30 border-t border-border bg-background/95 backdrop-blur p-3 sm:static sm:border-0 sm:bg-transparent sm:p-0">
-        <button onClick={save} disabled={!ready} className="w-full rounded-md bg-primary py-3 font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-primary/20">
-          {isLocked ? "PICKS TRAVADOS" : existingPick ? "ATUALIZAR TIME" : ready ? "SALVAR TIME" : "Complete sua escalação"}
+        <button
+          onClick={save}
+          disabled={!ready || saving}
+          className={`w-full rounded-md py-3 font-bold text-primary-foreground shadow-lg shadow-primary/20 transition active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2 ${
+            justSaved ? "bg-emerald-600 hover:bg-emerald-600" : "bg-primary hover:bg-primary/90"
+          }`}
+        >
+          {saving ? (
+            <><Loader2 className="h-4 w-4 animate-spin" /> Salvando…</>
+          ) : justSaved ? (
+            <><Check className="h-4 w-4" /> Time salvo!</>
+          ) : isLocked ? (
+            "PICKS TRAVADOS"
+          ) : existingPick ? (
+            "ATUALIZAR TIME"
+          ) : ready ? (
+            "SALVAR TIME"
+          ) : (
+            "Complete sua escalação"
+          )}
         </button>
       </div>
     </div>
