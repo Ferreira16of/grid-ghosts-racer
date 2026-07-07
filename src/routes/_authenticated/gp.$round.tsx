@@ -161,8 +161,12 @@ function GpPage() {
     setPicks(p => ({ ...p, team: t.id }));
   }
 
+  const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+
   async function save() {
-    if (!ready || !gp) return;
+    if (!ready || !gp || saving) return;
+    setSaving(true);
     const row = {
       user_id: userId, league_id: leagueId, gp_id: gp.id,
       driver1_id: picks.d1, driver2_id: picks.d2, driver3_id: picks.d3,
@@ -170,11 +174,48 @@ function GpPage() {
       budget_used: budgetUsed, locked: false,
     };
     const { error } = await sb.from("gp_picks").upsert(row, { onConflict: "user_id,league_id,gp_id" });
+    setSaving(false);
     if (error) toast.error(error.message);
-    else { toast.success("Time salvo!"); qc.invalidateQueries({ queryKey: ["pick"] }); }
+    else {
+      toast.success("Time salvo!");
+      setJustSaved(true);
+      setTimeout(() => setJustSaved(false), 1600);
+      qc.invalidateQueries({ queryKey: ["pick"] });
+      qc.invalidateQueries({ queryKey: ["my-next-pick"] });
+    }
   }
 
-  if (!gp) return <div className="text-muted-foreground">Carregando GP…</div>;
+  if (!gp) return <div className="text-muted-foreground animate-pulse">Carregando GP…</div>;
+
+  const raceTime = gp.race_at ? new Date(gp.race_at).getTime() : null;
+  const isPast = !!(raceTime && raceTime < Date.now());
+  const isNext = !!(nextGp && nextGp.id === gp.id);
+  const isFutureNotNext = !isPast && !isNext;
+
+  // GP futuro que ainda não é o próximo: bloqueia escalação
+  if (isFutureNotNext) {
+    return (
+      <div className="max-w-lg mx-auto rounded-2xl border border-border bg-card p-6 sm:p-8 text-center space-y-3">
+        <div className="mx-auto h-12 w-12 rounded-full bg-primary/10 grid place-items-center">
+          <Lock className="h-6 w-6 text-primary" />
+        </div>
+        <h1 className="font-display text-xl sm:text-2xl font-bold">R{gp.round} — {gp.name}</h1>
+        <p className="text-sm text-muted-foreground">
+          Ainda não é a vez desta corrida. Você só pode escalar a <strong>próxima</strong> corrida do calendário,
+          usando os valores atualizados após o último GP.
+        </p>
+        {nextGp && (
+          <Link to="/gp/$round" params={{ round: String(nextGp.round) }}
+            className="inline-flex items-center justify-center rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 transition active:scale-95">
+            Ir para R{nextGp.round} — {nextGp.name}
+          </Link>
+        )}
+        <div>
+          <Link to="/calendar" className="text-xs text-muted-foreground hover:text-foreground">← Voltar ao calendário</Link>
+        </div>
+      </div>
+    );
+  }
 
   const filteredDrivers = (drivers ?? []).filter((d: any) => {
     if (!query) return true;
