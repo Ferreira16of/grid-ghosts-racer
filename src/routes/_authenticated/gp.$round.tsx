@@ -6,7 +6,8 @@ import { useAuth, useMyProfile } from "@/lib/auth";
 import { fmtMoney, fmtDateTime } from "@/lib/format";
 import { toast } from "sonner";
 import { DriverAvatar } from "@/components/DriverAvatar";
-import { X, User2, Shield, Search, Check, AlertTriangle } from "lucide-react";
+import { X, User2, Shield, Search, Check, AlertTriangle, Loader2, Lock } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/gp/$round")({
   head: () => ({ meta: [{ title: "Escalação — F1 Draft" }] }),
