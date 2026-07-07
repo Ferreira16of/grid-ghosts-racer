@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /_authenticated
+Disallow: /sb/
+Disallow: /api/
+
+Sitemap: https://f1-draft.lovable.app/sitemap.xml
