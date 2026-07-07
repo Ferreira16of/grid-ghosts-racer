@@ -7,14 +7,24 @@ import { Trophy, Users, Wallet, Timer, Flag, ChevronRight } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "F1 Draft League — Fantasy F1 com seus amigos" },
-      { name: "description", content: "Monte seu time de 3 pilotos + reserva + escuderia com US$100M. Ligas com amigos, ranking ao vivo e pontuação automática da temporada 2026." },
-      { property: "og:title", content: "F1 Draft League — Fantasy F1" },
-      { property: "og:description", content: "Monta teu time. Bate teus amigos. Temporada 2026, ao vivo." },
+      { title: "F1 Draft — Fantasy da Fórmula 1" },
+      { name: "description", content: "Assuma o volante como chefe de equipe: monte um time de 3 pilotos, 1 reserva e uma escuderia com US$100M, dispute ligas com amigos e domine o grid da temporada 2026." },
+      { property: "og:title", content: "F1 Draft — Fantasy da Fórmula 1" },
+      { property: "og:description", content: "Você é o chefe. Monta teu grid, banca teus amigos, ergue teu troféu." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://f1-draft.lovable.app/" },
     ],
     links: [{ rel: "canonical", href: "https://f1-draft.lovable.app/" }],
+    scripts: [{
+      type: "application/ld+json",
+      children: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "F1 Draft",
+        url: "https://f1-draft.lovable.app/",
+        description: "Fantasy da Fórmula 1 — monte seu time, dispute ligas e suba no grid.",
+      }),
+    }],
   }),
   ssr: false,
   component: Landing,
