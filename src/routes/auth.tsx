@@ -5,7 +5,10 @@ import { Logo } from "@/components/Logo";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Entrar — F1 Draft League" }] }),
+  head: () => ({ meta: [
+    { title: "Entrar — F1 Draft" },
+    { name: "robots", content: "noindex, nofollow" },
+  ] }),
   component: AuthPage,
 });
 

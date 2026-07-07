@@ -244,8 +244,11 @@ function AdminAudit() {
           <Button size="sm" variant="secondary" disabled={busy} onClick={closeMarketNow}>Fechar mercado agora</Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Fonte: api.openf1.org. Preços recalculam automaticamente ao sincronizar resultado de um GP.
-          O fechamento de mercado roda a cada 5 minutos via pg_cron (se disponível).
+          Fonte: OpenF1. Preços recalculam automaticamente ao sincronizar resultado de um GP.
+          Em produção, o endpoint <code className="text-primary">/api/public/cron/sync</code> roda a cada 10 min pelo Vercel Cron
+          (configurado em <code>vercel.json</code>). Se preferir pg_cron no Supabase, primeiro habilite as extensões
+          <code> pg_cron</code> e <code>pg_net</code> em Database → Extensions e então rode o SQL de agendamento
+          usando o schema <code>cron</code>.
         </p>
       </section>
 

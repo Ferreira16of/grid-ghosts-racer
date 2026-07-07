@@ -7,14 +7,24 @@ import { Trophy, Users, Wallet, Timer, Flag, ChevronRight } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "F1 Draft League — Fantasy F1 com seus amigos" },
-      { name: "description", content: "Monte seu time de 3 pilotos + reserva + escuderia com US$100M. Ligas com amigos, ranking ao vivo e pontuação automática da temporada 2026." },
-      { property: "og:title", content: "F1 Draft League — Fantasy F1" },
-      { property: "og:description", content: "Monta teu time. Bate teus amigos. Temporada 2026, ao vivo." },
+      { title: "F1 Draft — Fantasy da Fórmula 1" },
+      { name: "description", content: "Assuma o volante como chefe de equipe: monte um time de 3 pilotos, 1 reserva e uma escuderia com US$100M, dispute ligas com amigos e domine o grid da temporada 2026." },
+      { property: "og:title", content: "F1 Draft — Fantasy da Fórmula 1" },
+      { property: "og:description", content: "Você é o chefe. Monta teu grid, banca teus amigos, ergue teu troféu." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://f1-draft.lovable.app/" },
     ],
     links: [{ rel: "canonical", href: "https://f1-draft.lovable.app/" }],
+    scripts: [{
+      type: "application/ld+json",
+      children: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "F1 Draft",
+        url: "https://f1-draft.lovable.app/",
+        description: "Fantasy da Fórmula 1 — monte seu time, dispute ligas e suba no grid.",
+      }),
+    }],
   }),
   ssr: false,
   component: Landing,
@@ -38,12 +48,12 @@ function Landing() {
           <Link to="/" className="flex items-center gap-2">
             <Logo className="h-9 w-9" />
             <span className="font-display text-lg font-bold tracking-tight">
-              F1 <span className="text-primary">DRAFT</span> LEAGUE
+              F1 <span className="text-primary">DRAFT</span>
             </span>
           </Link>
           <nav className="flex items-center gap-2">
-            <Link to="/auth" className="rounded-md px-3 sm:px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">Entrar</Link>
-            <Link to="/auth" className="rounded-md bg-primary px-3 sm:px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Criar conta</Link>
+            <Link to="/auth" className="rounded-md px-3 sm:px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition active:scale-95">Entrar</Link>
+            <Link to="/auth" className="rounded-md bg-primary px-3 sm:px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition active:scale-95 shadow-lg shadow-primary/20">Criar conta</Link>
           </nav>
         </div>
       </header>
@@ -61,22 +71,24 @@ function Landing() {
               Temporada 2026 • Ao vivo
             </span>
             <h1 className="font-display text-5xl font-black leading-[1.02] tracking-tight md:text-7xl">
-              Monta teu time.<br />
-              <span className="text-primary">Bate teus amigos.</span>
+              Você é o chefe.<br />
+              <span className="text-primary">Faz o grid dos sonhos.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-              Fantasy da Fórmula 1 com orçamento de <span className="font-semibold text-foreground">US$100M</span>: escolha 3 titulares, 1 reserva e uma escuderia. Pontos, preços e ranking atualizam sozinhos a cada corrida.
+              Bota o macacão de team principal: <span className="font-semibold text-foreground">US$100M</span> na mesa,
+              3 pilotos titulares, 1 reserva pra segurar o azar e uma escuderia pra fechar o pacote. Cada corrida é uma
+              chance de subir no pódio contra os teus amigos.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/auth" className="group inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 font-bold text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20">
+              <Link to="/auth" className="group inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 font-bold text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 transition active:scale-95">
                 Começar grátis
                 <ChevronRight className="h-4 w-4 group-hover:translate-x-0.5 transition" />
               </Link>
-              <Link to="/auth" className="rounded-md border border-border px-6 py-3 font-bold hover:bg-accent">Já tenho conta</Link>
+              <Link to="/auth" className="rounded-md border border-border px-6 py-3 font-bold hover:bg-accent transition active:scale-95">Já tenho conta</Link>
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-6 text-xs text-muted-foreground">
               <div className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> Grátis pra sempre</div>
-              <div className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> Sem cadastro em ligas externas</div>
+              <div className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> Ligas com amigos</div>
               <div className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> Ranking em tempo real</div>
             </div>
           </div>
@@ -170,10 +182,36 @@ function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-border/60">
-        <div className="mx-auto max-w-7xl px-6 py-6 flex items-center justify-between text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} F1 Draft League</span>
-          <span>Feito com adrenalina.</span>
+      <footer className="border-t border-border/60 bg-card/30">
+        <div className="mx-auto max-w-7xl px-6 py-8 grid gap-6 md:grid-cols-3 text-xs text-muted-foreground">
+          <div>
+            <div className="flex items-center gap-2 mb-2">
+              <Logo className="h-6 w-6" />
+              <span className="font-display text-sm font-bold text-foreground">F1 DRAFT</span>
+            </div>
+            <p>Fantasy independente da temporada 2026. Feito por fãs, pra fãs.</p>
+          </div>
+          <div>
+            <div className="font-semibold text-foreground mb-2">Legal</div>
+            <ul className="space-y-1">
+              <li><Link to="/terms" className="hover:text-foreground">Termos de Uso</Link></li>
+              <li><Link to="/privacy" className="hover:text-foreground">Política de Privacidade</Link></li>
+              <li><Link to="/disclaimer" className="hover:text-foreground">Isenção F1®</Link></li>
+            </ul>
+          </div>
+          <div>
+            <div className="font-semibold text-foreground mb-2">Aviso</div>
+            <p>
+              Este site <strong>não é afiliado, endossado ou patrocinado</strong> pela Formula One World
+              Championship Ltd., FIA, equipes ou pilotos. "F1®" e "Fórmula 1®" são marcas de seus respectivos
+              titulares. <Link to="/disclaimer" className="text-primary hover:underline">Leia a isenção completa</Link>.
+            </p>
+          </div>
+        </div>
+        <div className="border-t border-border/60">
+          <div className="mx-auto max-w-7xl px-6 py-4 text-xs text-muted-foreground text-center">
+            © {new Date().getFullYear()} F1 Draft • Feito com adrenalina.
+          </div>
         </div>
       </footer>
     </div>
