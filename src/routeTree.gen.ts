@@ -35,6 +35,7 @@ import { Route as AuthenticatedAdminGpsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAdminDriversRouteImport } from './routes/_authenticated/admin.drivers'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
 import { Route as ApiPublicCronSyncRouteImport } from './routes/api/public/cron.sync'
+import { Route as ApiPublicAdminOpenf1SyncRouteImport } from './routes/api/public/admin.openf1-sync'
 
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
@@ -169,6 +170,12 @@ const ApiPublicCronSyncRoute = ApiPublicCronSyncRouteImport.update({
   path: '/api/public/cron/sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAdminOpenf1SyncRoute =
+  ApiPublicAdminOpenf1SyncRouteImport.update({
+    id: '/api/public/admin/openf1-sync',
+    path: '/api/public/admin/openf1-sync',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/gp/$round': typeof AuthenticatedGpRoundRoute
   '/leagues/$slug': typeof AuthenticatedLeaguesSlugRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/admin/openf1-sync': typeof ApiPublicAdminOpenf1SyncRoute
   '/api/public/cron/sync': typeof ApiPublicCronSyncRoute
 }
 export interface FileRoutesByTo {
@@ -221,6 +229,7 @@ export interface FileRoutesByTo {
   '/gp/$round': typeof AuthenticatedGpRoundRoute
   '/leagues/$slug': typeof AuthenticatedLeaguesSlugRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/api/public/admin/openf1-sync': typeof ApiPublicAdminOpenf1SyncRoute
   '/api/public/cron/sync': typeof ApiPublicCronSyncRoute
 }
 export interface FileRoutesById {
@@ -250,6 +259,7 @@ export interface FileRoutesById {
   '/_authenticated/gp/$round': typeof AuthenticatedGpRoundRoute
   '/_authenticated/leagues/$slug': typeof AuthenticatedLeaguesSlugRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/admin/openf1-sync': typeof ApiPublicAdminOpenf1SyncRoute
   '/api/public/cron/sync': typeof ApiPublicCronSyncRoute
 }
 export interface FileRouteTypes {
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/gp/$round'
     | '/leagues/$slug'
     | '/admin/'
+    | '/api/public/admin/openf1-sync'
     | '/api/public/cron/sync'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -305,6 +316,7 @@ export interface FileRouteTypes {
     | '/gp/$round'
     | '/leagues/$slug'
     | '/admin'
+    | '/api/public/admin/openf1-sync'
     | '/api/public/cron/sync'
   id:
     | '__root__'
@@ -333,6 +345,7 @@ export interface FileRouteTypes {
     | '/_authenticated/gp/$round'
     | '/_authenticated/leagues/$slug'
     | '/_authenticated/admin/'
+    | '/api/public/admin/openf1-sync'
     | '/api/public/cron/sync'
   fileRoutesById: FileRoutesById
 }
@@ -345,6 +358,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   SbSplatRoute: typeof SbSplatRoute
+  ApiPublicAdminOpenf1SyncRoute: typeof ApiPublicAdminOpenf1SyncRoute
   ApiPublicCronSyncRoute: typeof ApiPublicCronSyncRoute
 }
 
@@ -532,6 +546,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicCronSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/admin/openf1-sync': {
+      id: '/api/public/admin/openf1-sync'
+      path: '/api/public/admin/openf1-sync'
+      fullPath: '/api/public/admin/openf1-sync'
+      preLoaderRoute: typeof ApiPublicAdminOpenf1SyncRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -606,18 +627,9 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   SbSplatRoute: SbSplatRoute,
+  ApiPublicAdminOpenf1SyncRoute: ApiPublicAdminOpenf1SyncRoute,
   ApiPublicCronSyncRoute: ApiPublicCronSyncRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
