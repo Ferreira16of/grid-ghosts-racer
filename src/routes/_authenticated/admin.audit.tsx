@@ -151,13 +151,24 @@ function AdminAudit() {
       if (!race) throw new Error("Sem sessão Race");
 
       push(`Race session ${race.session_key}. Puxando resultados/laps/grid…`);
+      const safe = async <T,>(p: Promise<T[]>, label: string): Promise<T[]> => {
+        try { return await p; } catch (e: any) { push(`  ${label} indisponível (${e.message}) — seguindo sem.`); return []; }
+      };
       const [results, laps, grid] = await Promise.all([
-        openf1.results(race.session_key),
-        openf1.laps(race.session_key),
-        openf1.grid(race.session_key),
+        safe(openf1.results(race.session_key), "results"),
+        safe(openf1.laps(race.session_key), "laps"),
+        safe(openf1.grid(race.session_key), "starting_grid"),
       ]);
+      if (results.length === 0) throw new Error("Sem resultados da OpenF1 para essa corrida ainda.");
       const flDriver = fastestLapDriver(laps);
-      const poleDriver = grid.find(g => g.position === 1)?.driver_number;
+      let poleDriver: number | undefined = grid.find(g => g.position === 1)?.driver_number;
+      if (poleDriver == null) {
+        const quali = sessions.find(s => mapSessionKind(s.session_name, s.session_type) === "quali");
+        if (quali) {
+          const qres = await safe(openf1.results(quali.session_key), "quali results");
+          poleDriver = (qres as any[]).find(r => r.position === 1)?.driver_number;
+        }
+      }
       push(`FL: #${flDriver ?? "?"}, Pole: #${poleDriver ?? "?"}.`);
 
       const { data: rulesRow } = await sb.from("scoring_config").select("config").eq("id", 1).maybeSingle();
