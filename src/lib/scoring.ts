@@ -6,12 +6,16 @@ export const DEFAULT_POINTS: Record<number, number> = {
 
 export type ScoringRules = {
   race_positions?: Record<string, number>;
+  race?: Record<string, number>;
   pole?: number;
   fastest_lap?: number;
   dnf_penalty?: number;
+  dnf?: number;
   overtake?: number;
   quali_positions?: Record<string, number>;
+  quali?: Record<string, number>;
   sprint_positions?: Record<string, number>;
+  team_pitstops?: Record<string, number>;
 };
 
 export const DEFAULT_RULES: ScoringRules = {
@@ -32,7 +36,15 @@ export function computeDriverPoints(input: {
   overtakes?: number;
   rules?: ScoringRules;
 }): number {
-  const r = { ...DEFAULT_RULES, ...(input.rules ?? {}) };
+  const raw = { ...DEFAULT_RULES, ...(input.rules ?? {}) } as ScoringRules;
+  const r = {
+    ...raw,
+    race_positions: raw.race_positions ?? raw.race ?? DEFAULT_RULES.race_positions,
+    pole: raw.pole ?? raw.quali?.pole ?? DEFAULT_RULES.pole,
+    fastest_lap: raw.fastest_lap ?? DEFAULT_RULES.fastest_lap,
+    dnf_penalty: raw.dnf_penalty ?? raw.dnf ?? DEFAULT_RULES.dnf_penalty,
+    overtake: raw.overtake ?? DEFAULT_RULES.overtake,
+  };
   let pts = 0;
   if (input.position && r.race_positions?.[String(input.position)]) pts += r.race_positions[String(input.position)];
   if (input.isPole) pts += r.pole ?? 0;
