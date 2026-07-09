@@ -33,8 +33,17 @@ function AdminAudit() {
   const { data: gps } = useQuery({ queryKey: ["gps-sync"], queryFn: async () => (await sb.from("gps").select("id, round, name, openf1_meeting_key, race_at, picks_lock_at").eq("season_id", 2026).order("round")).data ?? [] });
 
   async function logJob(kind: string, status: "success" | "error", result: any = {}) {
-    await sb.from("sync_jobs").insert({ kind, status, result, finished_at: new Date().toISOString() });
-    qc.invalidateQueries({ queryKey: ["sync-jobs"] });
+    try {
+      const { error } = await sb.from("sync_jobs").insert({ kind, status, result, finished_at: new Date().toISOString() });
+      if (error) {
+        // Não deixa a auditoria derrubar um sync que já deu certo.
+        // Falta rodar MIGRATION_V3.sql (grants + policies de admin em sync_jobs)?
+        push(`(audit) ${error.message}`);
+      }
+      qc.invalidateQueries({ queryKey: ["sync-jobs"] });
+    } catch (e: any) {
+      push(`(audit) ${e?.message ?? String(e)}`);
+    }
   }
 
   async function syncCalendar() {
