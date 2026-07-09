@@ -114,11 +114,15 @@ async function handle(request: Request): Promise<Response> {
           }, { onConflict: "gp_id,kind" });
         }
 
+        const safe = async <T,>(p: Promise<T[]>, label: string): Promise<T[]> => {
+          try { return await p; } catch (e: any) { log.push(`  ${label} unavailable (${e.message})`); return []; }
+        };
         const [results, laps, grid] = await Promise.all([
-          openf1<any>("session_result", { session_key: race.session_key }),
-          openf1<any>("laps", { session_key: race.session_key }),
-          openf1<any>("starting_grid", { session_key: race.session_key }),
+          safe(openf1<any>("session_result", { session_key: race.session_key }), "results"),
+          safe(openf1<any>("laps", { session_key: race.session_key }), "laps"),
+          safe(openf1<any>("starting_grid", { session_key: race.session_key }), "starting_grid"),
         ]);
+        if (results.length === 0) { log.push(`  R${gp.round} sem resultados ainda, pulando`); continue; }
 
         // Fastest lap
         const best: Record<number, number> = {};
